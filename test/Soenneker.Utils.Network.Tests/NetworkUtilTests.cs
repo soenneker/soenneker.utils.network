@@ -17,8 +17,9 @@ public class NetworkUtilTests : HostedUnitTest
     }
 
     [Test]
-    public void Default()
+    public void Invalid_port_does_not_match_any_listener()
     {
-
+        if (_util.IsPortBusy(-1))
+            throw new System.InvalidOperationException("An invalid port matched a listener.");
     }
 }

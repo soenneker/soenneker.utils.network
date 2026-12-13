@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using Soenneker.Utils.Network.Abstract;
+using System;
 using System.Diagnostics.Contracts;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -10,6 +11,9 @@ namespace Soenneker.Utils.Network;
 /// <inheritdoc cref="INetworkUtil" />
 public sealed class NetworkUtil : INetworkUtil
 {
+    private static readonly Action<ILogger, int, Exception?> _logBusy = LoggerMessage.Define<int>(LogLevel.Debug, default, "{port} port IS busy");
+    private static readonly Action<ILogger, int, Exception?> _logAvailable = LoggerMessage.Define<int>(LogLevel.Debug, default, "{port} port is not busy");
+
     private readonly ILogger<NetworkUtil> _logger;
 
     public NetworkUtil(ILogger<NetworkUtil> logger)
@@ -17,32 +21,22 @@ public sealed class NetworkUtil : INetworkUtil
         _logger = logger;
     }
 
-    // TODO: Handle logging here, prob not necessary
     [Pure]
     public bool IsPortBusy(int port)
     {
         var ipGp = IPGlobalProperties.GetIPGlobalProperties();
         IPEndPoint[] endpoints = ipGp.GetActiveTcpListeners();
 
-        if (endpoints.Length == 0)
-        {
-            if (_logger.IsEnabled(LogLevel.Debug))
-                _logger.LogDebug("{port} port is not busy", port);
-            return false;
-        }
-
         for (var i = 0; i < endpoints.Length; i++)
         {
             if (endpoints[i].Port == port)
             {
-                if (_logger.IsEnabled(LogLevel.Debug))
-                    _logger.LogDebug("{port} port IS busy", port);
+                _logBusy(_logger, port, null);
                 return true;
             }
         }
 
-        if (_logger.IsEnabled(LogLevel.Debug))
-            _logger.LogDebug("{port} port is not busy", port);
+        _logAvailable(_logger, port, null);
         return false;
     }
 
