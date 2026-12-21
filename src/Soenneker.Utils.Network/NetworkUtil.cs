@@ -14,6 +14,7 @@ public sealed class NetworkUtil : INetworkUtil
     private static readonly Action<ILogger, int, Exception?> _logBusy = LoggerMessage.Define<int>(LogLevel.Debug, default, "{port} port IS busy");
     private static readonly Action<ILogger, int, Exception?> _logAvailable = LoggerMessage.Define<int>(LogLevel.Debug, default, "{port} port is not busy");
 
+    private static readonly IPEndPoint _loopback = new(IPAddress.Loopback, 0);
     private readonly ILogger<NetworkUtil> _logger;
 
     public NetworkUtil(ILogger<NetworkUtil> logger)
@@ -24,6 +25,12 @@ public sealed class NetworkUtil : INetworkUtil
     [Pure]
     public bool IsPortBusy(int port)
     {
+        if ((uint)port > IPEndPoint.MaxPort)
+        {
+            _logAvailable(_logger, port, null);
+            return false;
+        }
+
         var ipGp = IPGlobalProperties.GetIPGlobalProperties();
         IPEndPoint[] endpoints = ipGp.GetActiveTcpListeners();
 
@@ -42,16 +49,9 @@ public sealed class NetworkUtil : INetworkUtil
 
     public int GetFreePort()
     {
-        var listener = new TcpListener(IPAddress.Loopback, 0);
-
-        try
-        {
-            listener.Start();
-            return ((IPEndPoint)listener.LocalEndpoint).Port;
-        }
-        finally
-        {
-            listener.Stop();
-        }
+        using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        socket.Bind(_loopback);
+        socket.Listen();
+        return ((IPEndPoint)socket.LocalEndPoint!).Port;
     }
 }

@@ -19,7 +19,14 @@ public class NetworkUtilTests : HostedUnitTest
     [Test]
     public void Invalid_port_does_not_match_any_listener()
     {
-        if (_util.IsPortBusy(-1))
+        if (_util.IsPortBusy(-1) || _util.IsPortBusy(65536))
             throw new System.InvalidOperationException("An invalid port matched a listener.");
+    }
+
+    [Test]
+    public void Free_port_is_a_valid_assigned_tcp_port()
+    {
+        if (_util.GetFreePort() is <= 0 or > System.Net.IPEndPoint.MaxPort)
+            throw new System.InvalidOperationException("Invalid assigned port.");
     }
 }
